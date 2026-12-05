@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#15191D">
+  <meta name="description" content="Magik by AutoMagika">
+  <title>Magik — AutoMagika</title>
+
+  <!-- Restore the saved theme before rendering -->
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("automagika-theme");
+        const systemDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+
+        document.documentElement.dataset.theme =
+          saved || (systemDark ? "dark" : "light");
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="magik.css">
+</head>
+
+<body class="magik-app">
+
+  <div class="app-shell">
+
+    <!-- =====================================
+         SIDEBAR
+    ====================================== -->
+
+    <aside class="app-sidebar" id="appSidebar">
+
+      <!-- Brand -->
+      <div class="sidebar-top">
+
+        <a
+          href="index.html"
+          class="sidebar-brand"
+          aria-label="AutoMagika homepage"
+        >
+          <span class="brand-mark">A/M</span>
+          <span class="brand-name">AUTOMAGIKA</span>
+        </a>
+
+        <button
+          class="sidebar-icon-button"
+          id="sidebarClose"
+          type="button"
+          aria-label="Close sidebar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+      </div>
+
+
+      <!-- New chat -->
+      <div class="sidebar-actions">
+
+        <button
+          class="new-chat-button"
+          id="newChatButton"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+
+          <span>New chat</span>
+          <span class="new-chat-shortcut">＋</span>
+        </button>
+
+      </div>
+
+
+      <!-- Conversation history -->
+      <div class="sidebar-history">
+
+        <p class="sidebar-section-label">RECENT</p>
+
+        <div class="history-list" id="chatHistory">
+
+          <div class="history-empty">
+            Your conversations will appear here.
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- =====================================
+           SIDEBAR BOTTOM
+      ====================================== -->
+
+      <div class="sidebar-bottom">
+
+        <!-- Account -->
+        <div class="sidebar-account" id="accountButton">
+
+          <div class="account-avatar" id="accountAvatar">
+            A
+          </div>
+
+          <div class="account-info">
+
+            <span class="account-name" id="accountName">
+              Guest
+            </span>
+
+            <span class="account-plan" id="accountPlan">
+              Not signed in
+            </span>
+
+          </div>
+
+          <span
+            class="account-status"
+            id="accountStatus"
+            aria-label="Signed out"
+          ></span>
+
+        </div>
+
+
+        <!-- Authentication -->
+        <div class="account-auth-actions">
+
+          <button
+            id="googleSignIn"
+            type="button"
+          >
+            Continue with Google
+          </button>
+
+          <button
+            id="googleSignOut"
+            type="button"
+            hidden
+          >
+            Sign out
+          </button>
+
+        </div>
+
+
+        <!-- Theme toggle -->
+        <div class="sidebar-bottom-actions">
+
+          <button
+            class="sidebar-link theme-control"
+            id="themeToggle"
+            type="button"
+            aria-label="Toggle dark mode"
+            aria-pressed="false"
+          >
+
+            <svg
+              class="theme-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+            </svg>
+
+            <span class="theme-control-label">
+              Dark mode
+            </span>
+
+            <span class="theme-switch" aria-hidden="true">
+              <span class="theme-switch-knob"></span>
+            </span>
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </aside>
+
+
+    <!-- =====================================
+         MAIN APPLICATION
+    ====================================== -->
+
+    <main class="app-main">
+
+      <!-- Top navigation -->
+      <header class="app-topbar">
+
+        <div class="topbar-left">
+
+          <button
+            class="sidebar-icon-button mobile-menu-button"
+            id="menuToggle"
+            type="button"
+            aria-label="Open sidebar"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+
+          <div class="mobile-brand">
+            MAGIK<span>.</span>
+          </div>
+
+        </div>
+
+
+        <div class="topbar-centre">
+
+          <span class="topbar-product-name">
+            MAGIK
+          </span>
+
+          <span class="topbar-divider">/</span>
+
+          <span class="topbar-model-name">
+            Standard
+          </span>
+
+          <span class="model-chevron">⌄</span>
+
+        </div>
+
+
+        <div class="topbar-right">
+
+          <span class="connection-indicator"></span>
+
+          <span class="connection-label">
+            PREVIEW
+          </span>
+
+        </div>
+
+      </header>
+
+
+      <!-- =====================================
+           CHAT WORKSPACE
+      ====================================== -->
+
+      <section class="chat-workspace">
+
+
+        <!-- Welcome screen -->
+        <div class="welcome-screen" id="welcomeScreen">
+
+          <div class="welcome-content">
+
+            <div class="welcome-greeting">
+
+              <h1 id="welcomeGreeting">
+                How can I help you today?
+              </h1>
+
+              <p id="welcomeSubtitle">
+                Ideas, questions, problems. Let's get to work.
+              </p>
+
+            </div>
+
+
+            <!-- Suggested prompts -->
+            <div class="suggestion-grid">
+
+
+              <button
+                class="suggestion-card"
+                type="button"
+                data-prompt="Help me develop an engineering project idea."
+              >
+
+                <span class="suggestion-icon">
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/>
+                    <circle cx="12" cy="12" r="4"/>
+                  </svg>
+
+                </span>
+
+                <span class="suggestion-copy">
+
+                  <strong>Explore an idea</strong>
+
+                  <small>
+                    Turn a thought into a plan
+                  </small>
+
+                </span>
+
+                <span class="suggestion-arrow">↗</span>
+
+              </button>
+
+
+              <button
+                class="suggestion-card"
+                type="button"
+                data-prompt="Help me understand a difficult technical concept."
+              >
+
+                <span class="suggestion-icon">
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 18h.01M9.1 9a3 3 0 1 1 5.8 1c-.9 1-2.9 1.5-2.9 3"/>
+                    <circle cx="12" cy="12" r="9"/>
+                  </svg>
+
+                </span>
+
+                <span class="suggestion-copy">
+
+                  <strong>Understand something</strong>
+
+                  <small>
+                    Break down complex topics
+                  </small>
+
+                </span>
+
+                <span class="suggestion-arrow">↗</span>
+
+              </button>
+
+
+              <button
+                class="suggestion-card"
+                type="button"
+                data-prompt="Help me write or debug some code."
+              >
+
+                <span class="suggestion-icon">
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/>
+                  </svg>
+
+                </span>
+
+                <span class="suggestion-copy">
+
+                  <strong>Build with code</strong>
+
+                  <small>
+                    Create, debug, improve
+                  </small>
+
+                </span>
+
+                <span class="suggestion-arrow">↗</span>
+
+              </button>
+
+
+              <button
+                class="suggestion-card"
+                type="button"
+                data-prompt="Help me solve a problem step by step."
+              >
+
+                <span class="suggestion-icon">
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/>
+                  </svg>
+
+                </span>
+
+                <span class="suggestion-copy">
+
+                  <strong>Solve a problem</strong>
+
+                  <small>
+                    Think through it together
+                  </small>
+
+                </span>
+
+                <span class="suggestion-arrow">↗</span>
+
+              </button>
+
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- Chat messages -->
+        <div
+          class="chat-messages"
+          id="chatMessages"
+          aria-live="polite"
+          aria-relevant="additions"
+        ></div>
+
+
+        <!-- =====================================
+             MESSAGE COMPOSER
+        ====================================== -->
+
+        <div class="composer-area">
+
+          <form
+            class="chat-composer"
+            id="chatForm"
+          >
+
+            <textarea
+              id="chatInput"
+              name="message"
+              rows="1"
+              maxlength="2000"
+              placeholder="Message Magik..."
+              aria-label="Message Magik"
+              autocomplete="off"
+              required
+            ></textarea>
+
+
+            <div class="composer-toolbar">
+
+              <div class="composer-left">
+
+                <span class="composer-indicator"></span>
+
+                <span class="composer-mode">
+                  MAGIK PREVIEW
+                </span>
+
+              </div>
+
+
+              <div class="composer-right">
+
+                <span
+                  class="character-count"
+                  id="characterCount"
+                >
+                  0 / 2000
+                </span>
+
+
+                <button
+                  class="send-button"
+                  id="sendButton"
+                  type="submit"
+                  aria-label="Send message"
+                  disabled
+                >
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 19V5m-7 7 7-7 7 7"/>
+                  </svg>
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+
+          <p class="composer-disclaimer">
+            Magik is currently running in preview mode.
+            Responses are simulated.
+          </p>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- Mobile sidebar backdrop -->
+  <div
+    class="sidebar-backdrop"
+    id="sidebarBackdrop"
+  ></div>
+
+
+  <!-- =====================================
+       JAVASCRIPT
+  ====================================== -->
+
+  <script src="script.js"></script>
+
+  <script type="module" src="magik.js"></script>
+
+  <script type="module" src="magik-auth.js"></script>
+
+</body>
+</html>

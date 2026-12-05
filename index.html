@@ -1,0 +1,564 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#15191D">
+    <meta name="description" content="AutoMagika Industries — independent engineering, aerospace, robotics and intelligent systems.">
+
+    <title>AutoMagika Industries — Engineering Beyond Limits</title>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Fresh stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Theme is initialized before rendering -->
+    <script>
+        (() => {
+            const saved = localStorage.getItem("automagika-theme");
+            const preferred = window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+
+            document.documentElement.dataset.theme = saved || preferred;
+        })();
+    </script>
+
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="site-header">
+        <a class="brand" href="#home" aria-label="AutoMagika home">
+            <span class="brand-symbol">A<span>/</span>M</span>
+
+            <span class="brand-name">
+                <strong>AUTOMAGIKA</strong>
+                <small>ENGINEERING INDUSTRIES</small>
+            </span>
+        </a>
+
+        <nav class="main-nav" id="mainNav">
+            <a href="#home">HOME</a>
+            <a href="#about">ABOUT</a>
+            <a href="#engineering">ENGINEERING</a>
+            <a href="#research">RESEARCH</a>
+            <a href="#milestones">MILESTONES</a>
+            <a href="#contact">CONTACT</a>
+        </nav>
+
+        <div class="header-actions">
+            <button
+                class="theme-toggle"
+                id="themeToggle"
+                type="button"
+                aria-label="Switch to light mode"
+                title="Switch theme"
+            >
+                <span class="theme-icon" aria-hidden="true">☾</span>
+            </button>
+
+            <a href="magik.html" class="header-magik">
+                MAGIK.AI <span>↗</span>
+            </a>
+
+            <button
+                class="menu-toggle"
+                id="menuToggle"
+                type="button"
+                aria-label="Open navigation"
+                aria-expanded="false"
+            >
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- HERO -->
+        <section class="hero section-shell" id="home">
+
+            <div class="hero-content">
+
+                <div class="eyebrow">
+                    <span class="status-indicator"></span>
+                    INDEPENDENT ENGINEERING INITIATIVE
+                </div>
+
+                <p class="hero-pretitle">ENGINEERING BEYOND LIMITS</p>
+
+                <h1>
+                    THINK<br>
+                    <span>BEYOND.</span><br>
+                    BUILD<br>
+                    <span class="outline-text">WHAT'S NEXT.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Exploring the boundaries of aerospace, robotics and
+                    intelligent systems through experimentation,
+                    engineering and relentless curiosity.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="#engineering" class="button button-primary">
+                        EXPLORE OUR WORK <span>↗</span>
+                    </a>
+
+                    <a href="#about" class="button button-secondary">
+                        DISCOVER AUTOMAGIKA
+                    </a>
+                </div>
+
+                <div class="hero-meta">
+                    <span>01 / ENGINEERING</span>
+                    <span>02 / EXPERIMENTATION</span>
+                    <span>03 / INNOVATION</span>
+                </div>
+
+            </div>
+
+
+            <!-- ORIGINAL BRAND VISUAL -->
+            <div class="hero-art" aria-label="AutoMagika technical identity graphic">
+
+                <div class="art-topline">
+                    <span>AM / SYSTEM 001</span>
+                    <span>ENGINEERING DIVISION</span>
+                </div>
+
+                <div class="art-grid"></div>
+
+                <div class="art-crosshair crosshair-one"></div>
+                <div class="art-crosshair crosshair-two"></div>
+
+                <div class="art-frame">
+                    <div class="art-frame-inner">
+                        <span class="art-a">A</span>
+                        <span class="art-slash">/</span>
+                        <span class="art-m">M</span>
+                    </div>
+                </div>
+
+                <div class="art-coordinate coordinate-one">
+                    <span>DESIGNATION</span>
+                    <strong>AM-001</strong>
+                </div>
+
+                <div class="art-coordinate coordinate-two">
+                    <span>DIVISION</span>
+                    <strong>ADVANCED SYSTEMS</strong>
+                </div>
+
+                <div class="art-vertical-label">
+                    AUTOMAGIKA INDUSTRIES — EST. 2025
+                </div>
+
+                <div class="art-bottomline">
+                    <span>PRECISION / PURPOSE / PERFORMANCE</span>
+                    <span>INDIA</span>
+                </div>
+
+            </div>
+
+            <div class="hero-bottom">
+                <span>01 — 06</span>
+                <span>SCROLL TO EXPLORE</span>
+                <a href="#about">↓</a>
+            </div>
+
+        </section>
+
+
+        <!-- ABOUT -->
+        <section class="section section-shell" id="about">
+
+            <div class="section-label">
+                <span>01</span> / THE ORGANISATION
+            </div>
+
+            <div class="about-layout">
+
+                <div class="about-heading">
+                    <p class="section-kicker">WHAT WE STAND FOR</p>
+
+                    <h2>
+                        IDEAS ARE<br>
+                        ONLY THE<br>
+                        <span>BEGINNING.</span>
+                    </h2>
+                </div>
+
+                <div class="about-content">
+
+                    <p class="about-lead">
+                        AutoMagika is an independent, student-led
+                        engineering initiative exploring the intersection
+                        of technology, design and practical experimentation.
+                    </p>
+
+                    <p>
+                        From aerospace concepts to robotic systems and
+                        intelligent software, our work begins with a
+                        question: what can we build, test and improve?
+                    </p>
+
+                    <a href="#engineering" class="text-link">
+                        EXPLORE OUR ENGINEERING <span>↗</span>
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="capability-strip">
+
+                <article class="capability">
+                    <span class="capability-number">01</span>
+                    <span class="capability-icon">✳</span>
+                    <h3>AEROSPACE</h3>
+                    <p>Flight, aircraft concepts and aviation systems.</p>
+                </article>
+
+                <article class="capability">
+                    <span class="capability-number">02</span>
+                    <span class="capability-icon">⌘</span>
+                    <h3>ROBOTICS</h3>
+                    <p>Hardware, automation and experimental machines.</p>
+                </article>
+
+                <article class="capability">
+                    <span class="capability-number">03</span>
+                    <span class="capability-icon">⌬</span>
+                    <h3>INTELLIGENT SYSTEMS</h3>
+                    <p>Software, artificial intelligence and connected systems.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- FEATURED ENGINEERING -->
+        <section class="section section-engineering" id="engineering">
+
+            <div class="section-shell">
+
+                <div class="section-label">
+                    <span>02</span> / SELECTED ENGINEERING
+                </div>
+
+                <div class="section-heading-row">
+                    <h2>BUILT TO<br><span>EXPLORE.</span></h2>
+
+                    <p>
+                        Projects, prototypes and experiments driven by
+                        engineering curiosity.
+                    </p>
+                </div>
+
+
+                <!-- DRACO -->
+                <article class="featured-project">
+
+                    <div class="project-visual draco-visual">
+
+                        <div class="project-visual-top">
+                            <span>PROJECT / 001</span>
+                            <span>UAV DEVELOPMENT</span>
+                        </div>
+
+                        <div class="draco-mark">
+                            <span>DRACO</span>
+                            <strong>F22</strong>
+                        </div>
+
+                        <div class="project-visual-bottom">
+                            <span>RAPTOR</span>
+                            <span>AEROSPACE SYSTEMS</span>
+                        </div>
+
+                    </div>
+
+                    <div class="featured-project-info">
+
+                        <div class="project-heading-meta">
+                            <span>01 / AEROSPACE</span>
+                            <span class="project-status">PROTOTYPE</span>
+                        </div>
+
+                        <h3>DRACO-F22<br>RAPTOR</h3>
+
+                        <p>
+                            An experimental aircraft project exploring
+                            aerodynamic design, flight control,
+                            embedded electronics and autonomous-system concepts.
+                        </p>
+
+                        <a href="#contact" class="text-link">
+                            PROJECT ENQUIRIES <span>↗</span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+
+                <!-- PROJECT GRID -->
+                <div class="project-grid">
+
+                    <article class="project-card">
+
+                        <div class="project-card-art cleanx-art">
+                            <span class="project-card-index">PROJECT / 002</span>
+                            <span class="project-card-symbol">CX<span>/</span></span>
+                            <span class="project-card-caption">CLEAN TECHNOLOGY</span>
+                        </div>
+
+                        <div class="project-card-content">
+                            <span class="project-category">ENGINEERING / INNOVATION</span>
+                            <h3>CLEANX</h3>
+                            <p>
+                                An engineering initiative focused on
+                                practical solutions and cleaner technology.
+                            </p>
+                        </div>
+
+                    </article>
+
+
+                    <article class="project-card">
+
+                        <div class="project-card-art robotics-art">
+                            <span class="project-card-index">PROJECT / 003</span>
+                            <span class="project-card-symbol">ARC<span>/</span></span>
+                            <span class="project-card-caption">ROBOTICS SYSTEMS</span>
+                        </div>
+
+                        <div class="project-card-content">
+                            <span class="project-category">ROBOTICS / DEVELOPMENT</span>
+                            <h3>ARC</h3>
+                            <p>
+                                Experimental concepts in robotics,
+                                electronics and intelligent hardware.
+                            </p>
+                        </div>
+
+                    </article>
+
+                </div>
+
+
+                <div class="portfolio-footer">
+                    <span>MORE EXPERIMENTS. MORE QUESTIONS. MORE TO BUILD.</span>
+                    <span>AM / ENGINEERING ARCHIVE</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RESEARCH -->
+        <section class="section section-shell" id="research">
+
+            <div class="section-label">
+                <span>03</span> / RESEARCH & DEVELOPMENT
+            </div>
+
+            <div class="research-layout">
+
+                <div class="research-heading">
+                    <p class="section-kicker">THE NEXT FRONTIER</p>
+                    <h2>QUESTION.<br>EXPERIMENT.<br><span>ADVANCE.</span></h2>
+                </div>
+
+                <div class="research-content">
+
+                    <p>
+                        Research at AutoMagika is driven by curiosity:
+                        understanding existing systems, exploring
+                        new approaches and turning ideas into testable concepts.
+                    </p>
+
+                    <div class="research-list">
+
+                        <div class="research-item">
+                            <span>01</span>
+                            <strong>FLIGHT SYSTEMS</strong>
+                            <span>↗</span>
+                        </div>
+
+                        <div class="research-item">
+                            <span>02</span>
+                            <strong>ROBOTICS & AUTOMATION</strong>
+                            <span>↗</span>
+                        </div>
+
+                        <div class="research-item">
+                            <span>03</span>
+                            <strong>ARTIFICIAL INTELLIGENCE</strong>
+                            <span>↗</span>
+                        </div>
+
+                        <div class="research-item">
+                            <span>04</span>
+                            <strong>EMBEDDED SYSTEMS</strong>
+                            <span>↗</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MAGIK -->
+        <section class="magik-banner">
+
+            <div class="section-shell magik-banner-inner">
+
+                <div>
+                    <span class="section-kicker">AN AUTOMAGIKA INITIATIVE</span>
+                    <h2>MEET <span>MAGIK.</span></h2>
+
+                    <p>
+                        An evolving artificial intelligence project.
+                        A new interface for exploring what intelligent
+                        systems can become.
+                    </p>
+
+                    <a href="magik.html" class="button button-primary">
+                        EXPLORE MAGIK.AI <span>↗</span>
+                    </a>
+                </div>
+
+                <div class="magik-symbol" aria-hidden="true">
+                    <span>M</span>
+                    <div class="magik-orbit"></div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MILESTONES -->
+        <section class="section section-shell" id="milestones">
+
+            <div class="section-label">
+                <span>04</span> / MILESTONES
+            </div>
+
+            <div class="section-heading-row">
+                <h2>PROGRESS<br><span>IN MOTION.</span></h2>
+
+                <p>
+                    Every milestone represents an opportunity to
+                    learn, build and move forward.
+                </p>
+            </div>
+
+            <div class="milestone-grid">
+
+                <article class="milestone">
+                    <span class="milestone-index">M / 001</span>
+                    <span class="milestone-symbol">✳</span>
+                    <h3>UDAAN</h3>
+                    <p>Competition achievement.</p>
+                </article>
+
+                <article class="milestone">
+                    <span class="milestone-index">M / 002</span>
+                    <span class="milestone-symbol">⌬</span>
+                    <h3>TECHNOTHON</h3>
+                    <p>Cambridge International School achievement.</p>
+                </article>
+
+                <article class="milestone">
+                    <span class="milestone-index">M / 003</span>
+                    <span class="milestone-symbol">⌘</span>
+                    <h3>CLEANX</h3>
+                    <p>Project recognition.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- CONTACT -->
+        <section class="section section-shell contact-section" id="contact">
+
+            <div class="contact-panel">
+
+                <div class="contact-copy">
+                    <span class="section-kicker">START A CONVERSATION</span>
+
+                    <h2>HAVE AN<br><span>IDEA?</span></h2>
+
+                    <p>
+                        Interested in engineering, collaboration,
+                        experimentation or what we're building?
+                        We'd like to hear from you.
+                    </p>
+
+                    <span class="contact-coordinate">
+                        AUTOMAGIKA INDUSTRIES / INDIA
+                    </span>
+                </div>
+
+                <div class="contact-action">
+                    <a class="button button-primary"
+                       href="mailto:contact@automagika.in">
+                        GET IN TOUCH <span>↗</span>
+                    </a>
+
+                    <p>
+                        For project enquiries and collaboration.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+
+        <a class="footer-brand" href="#home">
+            A<span>/</span>M
+        </a>
+
+        <div class="footer-center">
+            <strong>AUTOMAGIKA INDUSTRIES</strong>
+            <span>ENGINEERING BEYOND LIMITS.</span>
+        </div>
+
+        <div class="footer-right">
+            <span>© <span id="currentYear">2026</span> AUTOMAGIKA</span>
+            <a href="#home">BACK TO TOP ↑</a>
+        </div>
+
+    </footer>
+
+</body>
+</html>
