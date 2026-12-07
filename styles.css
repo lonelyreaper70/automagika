@@ -1970,3 +1970,6 @@ html[data-theme="light"] .robotics-art {
     .account-trigger { padding: 4px; }
     .header-magik { font-size: 7px; }
 }
+
+.draco-project-link { color: inherit; text-decoration: none; cursor: pointer; }
+.draco-project-link:hover { border-color: var(--signal); }
