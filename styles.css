@@ -1965,6 +1965,7 @@ html[data-theme="light"] .robotics-art {
     .account-menu { right: -48px; }
 }
 @media (max-width: 420px) {
+    .account-menu { right: 0; }
     .header-actions { gap: 6px; }
     .account-trigger-label { display: none; }
     .account-trigger { padding: 4px; }
