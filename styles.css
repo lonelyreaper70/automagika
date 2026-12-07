@@ -1048,7 +1048,7 @@ svg {
 
 .project-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
 
     margin-top: 20px;
@@ -1572,6 +1572,41 @@ html[data-theme="light"] .robotics-art {
 }
 
 
+/* TABLET HEADER NAVIGATION */
+@media (min-width: 761px) and (max-width: 980px) {
+    .site-header { height: 76px; }
+    .menu-toggle { display: flex; flex-shrink: 0; }
+    .main-nav {
+        position: absolute;
+        top: 76px;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 10px var(--page-padding) 20px;
+        background: var(--carbon);
+        border-bottom: 1px solid var(--border);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: opacity var(--transition), visibility var(--transition), transform var(--transition);
+    }
+    .main-nav.open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+    .main-nav a {
+        padding: 13px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 10px;
+    }
+    .main-nav a::after { display: none; }
+    .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* -------------------------
    14. RESPONSIVE — MOBILE
 ------------------------- */
@@ -1977,4 +2012,29 @@ html[data-theme="light"] .robotics-art {
 
 @media (max-width: 420px) {
     .account-menu { right: 0; }
+}
+
+
+/* ACCESSIBILITY + FINAL RESPONSIVE POLISH */
+.skip-link {
+    position: fixed;
+    z-index: 2000;
+    top: 12px;
+    left: 12px;
+    padding: 11px 15px;
+    background: var(--signal);
+    color: #fff;
+    font: 600 10px var(--font-mono);
+    letter-spacing: .8px;
+    transform: translateY(-160%);
+    transition: transform var(--transition);
+}
+.skip-link:focus { transform: translateY(0); }
+
+@media (max-width: 980px) {
+    .project-card-art { min-height: 230px; }
+}
+
+@media (max-width: 760px) {
+    .project-grid { grid-template-columns: 1fr; }
 }
