@@ -354,8 +354,84 @@ export async function loadMessages(conversationId) {
 }
 
 
+
 /* =========================================================
-   08. INITIALIZATION
+   09. GUEST CONVERSATION TRANSFER
+   ========================================================= */
+
+export async function exportGuestConversations() {
+  const user = requireUser();
+  if (!user.isAnonymous) return [];
+
+  const conversationsRef = collection(db, "users", user.uid, "conversations");
+  const snapshot = await getDocs(conversationsRef);
+  const exported = [];
+
+  for (const conversationDoc of snapshot.docs) {
+    const messagesRef = collection(
+      db, "users", user.uid, "conversations", conversationDoc.id, "messages"
+    );
+    const messagesSnapshot = await getDocs(
+      query(messagesRef, orderBy("createdAt", "asc"))
+    );
+
+    exported.push({
+      conversation: conversationDoc.data(),
+      messages: messagesSnapshot.docs.map(item => item.data())
+    });
+  }
+
+  return exported;
+}
+
+export async function importGuestConversations(exported) {
+  const user = requireUser();
+  if (user.isAnonymous || !Array.isArray(exported) || !exported.length) return 0;
+
+  const userRef = await ensureUserDocument(user);
+  const conversationsRef = collection(userRef, "conversations");
+  let importedCount = 0;
+
+  for (const item of exported) {
+    const source = item?.conversation || {};
+    const conversationRef = await addDoc(conversationsRef, {
+      title: typeof source.title === "string" ? source.title : "Guest chat",
+      createdAt: source.createdAt || serverTimestamp(),
+      updatedAt: source.updatedAt || serverTimestamp()
+    });
+
+    const messages = Array.isArray(item.messages) ? item.messages : [];
+
+    for (let offset = 0; offset < messages.length; offset += 450) {
+      const batch = writeBatch(db);
+
+      for (const message of messages.slice(offset, offset + 450)) {
+        if (
+          !message ||
+          !["user", "assistant"].includes(message.role) ||
+          typeof message.content !== "string" ||
+          !message.content.trim()
+        ) continue;
+
+        const messageRef = doc(collection(conversationRef, "messages"));
+        batch.set(messageRef, {
+          role: message.role,
+          content: message.content.slice(0, MAX_MESSAGE_LENGTH),
+          createdAt: message.createdAt || serverTimestamp()
+        });
+      }
+
+      await batch.commit();
+    }
+
+    importedCount += 1;
+  }
+
+  return importedCount;
+}
+
+/* =========================================================
+   10. INITIALIZATION
    ========================================================= */
 
 console.info(
