@@ -1974,3 +1974,7 @@ html[data-theme="light"] .robotics-art {
 
 .draco-project-link { color: inherit; text-decoration: none; cursor: pointer; }
 .draco-project-link:hover { border-color: var(--signal); }
+
+@media (max-width: 420px) {
+    .account-menu { right: 0; }
+}
