@@ -1,5 +1,5 @@
 
-import { auth } from "./firebase.js";
+import { auth, authReady } from "./firebase.js";
 
 import { onAuthStateChanged } from
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
@@ -85,20 +85,7 @@ const messageHistory = [];
    04. AUTHENTICATION
    ========================================================= */
 
-let resolveAuthReady;
-
-const authReady = new Promise(resolve => {
-  resolveAuthReady = resolve;
-});
-
-let authInitialized = false;
-
 onAuthStateChanged(auth, user => {
-
-  if (!authInitialized) {
-    authInitialized = true;
-    resolveAuthReady();
-  }
 
   updateStorageStatus(user);
 
@@ -171,13 +158,16 @@ function setStorageMessage(message, type = "") {
 function updateStorageStatus(user) {
 
   if (!user) {
-
-    setStorageMessage(
-      "Sign in to use Magik and save conversations."
-    );
-
+    setStorageMessage("Starting your guest session...");
     return;
+  }
 
+  if (user.isAnonymous) {
+    setStorageMessage(
+      "Guest session active — your conversations are being saved.",
+      "success"
+    );
+    return;
   }
 
   setStorageMessage(
@@ -451,24 +441,18 @@ async function sendMessage(content) {
 
   }
 
-  // Require authentication before calling the AI.
-  await authReady;
-
-  if (!auth.currentUser) {
-
+  // Wait for Firebase to restore or create the visitor's session.
+  try {
+    await authReady;
+  } catch (error) {
     renderMessage(
       "assistant",
-      "Please sign in with Google before using Magik."
+      "Magik couldn't start a guest session. Please refresh and try again."
     );
-
     isSending = false;
     chatInput.disabled = false;
     updateCharacterCount();
-
-    chatInput.focus();
-
     return;
-
   }
 
   // Save the user's message first.
@@ -636,19 +620,18 @@ function startNewChat() {
 
   const user = auth.currentUser;
 
-  if (user) {
-
+  if (user?.isAnonymous) {
+    setStorageMessage(
+      "Guest session ready — start a new conversation.",
+      "success"
+    );
+  } else if (user) {
     setStorageMessage(
       "Ready — start a new conversation.",
       "success"
     );
-
   } else {
-
-    setStorageMessage(
-      "Sign in to use Magik and save conversations."
-    );
-
+    setStorageMessage("Starting your guest session...");
   }
 
   renderConversationHistory();
