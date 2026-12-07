@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#15191D">
+  <meta name="description" content="DRACO-F22 Raptor — an experimental AutoMagika aerospace prototype.">
+  <title>DRACO-F22 Raptor — AutoMagika Industries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .draco-page-hero{min-height:68vh;display:grid;align-content:center;padding-block:100px;position:relative;overflow:hidden}
+    .draco-page-hero:after{content:"F22";position:absolute;right:3vw;bottom:-.2em;font:800 clamp(180px,34vw,480px)/.8 var(--font-heading);color:var(--border);pointer-events:none}
+    .draco-page-hero>*{position:relative;z-index:1}
+    .draco-page-hero h1{font:800 clamp(76px,13vw,180px)/.82 var(--font-heading);letter-spacing:-.04em;margin:25px 0}
+    .draco-page-hero h1 span{color:var(--signal)}
+    .draco-intro{max-width:690px;color:var(--text-muted);font-size:15px}
+    .draco-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-top:65px}
+    .draco-fact{background:var(--carbon);padding:24px}
+    .draco-fact small{display:block;color:var(--signal);font:9px var(--font-mono);letter-spacing:1px;margin-bottom:10px}
+    .draco-fact strong{font:600 14px var(--font-mono)}
+    .draco-content{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:start}
+    .draco-content h2{font:800 clamp(48px,7vw,90px)/.9 var(--font-heading);margin-bottom:20px}
+    .draco-content p{color:var(--text-muted);margin-bottom:16px}
+    .draco-debut-note{border-left:2px solid var(--signal);padding:20px 25px;background:var(--surface);margin-top:35px}
+    .draco-debut-note small{display:block;color:var(--signal);font:9px var(--font-mono);letter-spacing:1px;margin-bottom:8px}
+    .draco-debut-note p{margin:0}
+    .draco-page-footer{display:flex;justify-content:space-between;gap:20px;align-items:center;padding-block:30px;border-top:1px solid var(--border);font:9px var(--font-mono);letter-spacing:1px;color:var(--text-muted)}
+    @media(max-width:760px){.draco-facts{grid-template-columns:1fr}.draco-content{grid-template-columns:1fr;gap:25px}.draco-page-footer{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="AutoMagika home">
+      <span class="brand-symbol">A<span>/</span>M</span>
+      <span class="brand-name"><strong>AUTOMAGIKA</strong><small>ENGINEERING INDUSTRIES</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Breadcrumb"><a href="index.html#engineering">ENGINEERING</a><a href="index.html#milestones">MILESTONES</a></nav>
+    <div class="header-actions"><a href="index.html" class="header-magik">BACK TO MAIN SITE ↗</a></div>
+  </header>
+  <main>
+    <section class="draco-page-hero section-shell">
+      <span class="section-kicker">AUTOMAGIKA AEROSPACE / PROJECT 001</span>
+      <h1>DRACO<span>-F22</span><br>RAPTOR.</h1>
+      <p class="draco-intro">An experimental aircraft prototype exploring aerodynamic design, flight-control concepts, embedded electronics and hands-on systems integration. Built through iteration, testing and engineering curiosity.</p>
+      <div class="draco-facts">
+        <div class="draco-fact"><small>PROGRAM</small><strong>DRACO-F22 RAPTOR</strong></div>
+        <div class="draco-fact"><small>DIVISION</small><strong>AEROSPACE SYSTEMS</strong></div>
+        <div class="draco-fact"><small>STATUS</small><strong>EXPERIMENTAL PROTOTYPE</strong></div>
+      </div>
+    </section>
+    <section class="section section-shell">
+      <div class="draco-content">
+        <div><span class="section-kicker">THE PROJECT</span><h2>BUILT TO<br><span style="color:var(--signal)">LEARN.</span></h2></div>
+        <div>
+          <p>DRACO-F22 Raptor is a student-led aerospace build. Its development brought together airframe design, control-surface experimentation, embedded electronics and a practical understanding of how subsystems work together.</p>
+          <p>The project represents a learning process rather than a production aircraft: a prototype shaped by testing, troubleshooting and refinement.</p>
+          <div class="draco-debut-note"><small>DRACO DEBUT / EXHIBITION</small><p>DRACO's first public exhibition presentation marked an important milestone in the project's development journey. The exhibition was attended by Dr. S. Somanath and Dr. Guruprasad.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="section section-shell">
+      <div class="section-label"><span>01</span> / CONTINUE EXPLORING</div>
+      <div class="section-heading-row">
+        <h2>MORE FROM<br><span>AUTOMAGIKA.</span></h2>
+        <p>Explore the wider engineering initiative and its evolving projects.</p>
+      </div>
+      <div class="hero-actions">
+        <a href="index.html#engineering" class="button button-primary">VIEW PROJECTS ↗</a>
+        <a href="index.html#contact" class="button button-secondary">PROJECT ENQUIRIES ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="section-shell draco-page-footer"><span>AUTOMAGIKA INDUSTRIES</span><span>ENGINEERING BEYOND LIMITS</span><a href="index.html">RETURN HOME ↑</a></footer>
+  <script src="script.js" defer></script>
+</body>
+</html>
