@@ -32,6 +32,7 @@
     </script>
 
     <script src="script.js" defer></script>
+    <script type="module" src="site-auth.js"></script>
 </head>
 
 <body>
@@ -70,6 +71,23 @@
             <a href="magik.html" class="header-magik">
                 MAGIK.AI <span>↗</span>
             </a>
+
+            <div class="site-account" id="siteAccount">
+                <button class="account-trigger" id="accountTrigger" type="button"
+                    aria-expanded="false" aria-controls="accountMenu" aria-label="Open account menu">
+                    <span class="account-avatar" id="siteAvatar" aria-hidden="true">G</span>
+                    <span class="account-trigger-label" id="siteAccountLabel">Guest</span>
+                    <span class="account-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="account-menu" id="accountMenu" hidden>
+                    <span class="account-menu-eyebrow">AUTOMAGIKA ACCOUNT</span>
+                    <strong id="siteAccountName">Guest session</strong>
+                    <span id="siteAccountDetail">Your visit is private to this browser session.</span>
+                    <button class="account-menu-action" id="siteSignIn" type="button">SIGN IN WITH GOOGLE ↗</button>
+                    <button class="account-menu-action account-signout" id="siteSignOut" type="button" hidden>SIGN OUT</button>
+                    <span class="account-feedback" id="siteAuthFeedback" role="status" aria-live="polite"></span>
+                </div>
+            </div>
 
             <button
                 class="menu-toggle"
@@ -115,6 +133,10 @@
                 <div class="hero-actions">
                     <a href="#engineering" class="button button-primary">
                         EXPLORE OUR WORK <span>↗</span>
+                    </a>
+
+                    <a href="magik.html" class="button button-magik">
+                        TRY MAGIK.AI <span>↗</span>
                     </a>
 
                     <a href="#about" class="button button-secondary">
@@ -307,8 +329,8 @@
                             embedded electronics and autonomous-system concepts.
                         </p>
 
-                        <a href="#contact" class="text-link">
-                            PROJECT ENQUIRIES <span>↗</span>
+                        <a href="draco.html" class="text-link">
+                            EXPLORE DRACO DEBUT <span>↗</span>
                         </a>
 
                     </div>
@@ -444,7 +466,7 @@
                     </p>
 
                     <a href="magik.html" class="button button-primary">
-                        EXPLORE MAGIK.AI <span>↗</span>
+                        TRY MAGIK NOW <span>↗</span>
                     </a>
                 </div>
 
