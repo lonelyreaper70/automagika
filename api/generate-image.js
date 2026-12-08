@@ -118,7 +118,7 @@ module.exports = async function handler(req, res) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "gpt-image-2.6-flare",
+        model: "gpt-image-2",
         prompt,
         n: 1,
         size: "1024x1024",
