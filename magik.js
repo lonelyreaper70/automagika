@@ -50,6 +50,8 @@ const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const sendButton = document.getElementById("sendButton");
 const characterCount = document.getElementById("characterCount");
+const imageModeToggle = document.getElementById("imageModeToggle");
+const composerModeLabel = document.getElementById("composerModeLabel");
 
 const chatMessages = document.getElementById("chatMessages");
 const welcomeScreen = document.getElementById("welcomeScreen");
@@ -76,6 +78,7 @@ let currentConversationId = null;
 let currentConversationTitle = "New Chat";
 
 let isSending = false;
+let isImageMode = false;
 let conversations = [];
 
 const messageHistory = [];
@@ -404,6 +407,179 @@ async function generateAIResponse() {
 }
 
 
+
+
+/* =========================================================
+   09A. IMAGE GENERATION
+   ========================================================= */
+
+async function sendImagePrompt(content) {
+
+  if (isSending) return;
+
+  const cleanedContent = content.trim();
+
+  if (!cleanedContent || cleanedContent.length > MAX_LENGTH) return;
+
+  isSending = true;
+  updateCharacterCount();
+  chatInput.disabled = true;
+  welcomeScreen.hidden = true;
+
+  addMessage("user", cleanedContent);
+
+  chatInput.value = "";
+  chatInput.style.height = "auto";
+  updateCharacterCount();
+
+  if (!currentConversationId) {
+    currentConversationTitle =
+      cleanedContent.slice(0, 45) +
+      (cleanedContent.length > 45 ? "..." : "");
+  }
+
+  const thinkingMessage = renderMessage(
+    "assistant",
+    "Magik is creating your image..."
+  );
+
+  try {
+
+    await authReady;
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+      throw new Error(
+        "Sign in with Google to use image generation. Your regular chats still work as a guest."
+      );
+    }
+
+    await persistMessage("user", cleanedContent);
+
+    const idToken = await user.getIdToken();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 90000);
+
+    let response;
+
+    try {
+      response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          prompt: cleanedContent,
+          size: "1024x1024"
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || `Image API returned error ${response.status}.`
+      );
+    }
+
+    if (typeof data.image !== "string" || !data.image) {
+      throw new Error("The image service returned an empty result.");
+    }
+
+    const imageUrl = `data:${data.mimeType || "image/png"};base64,${data.image}`;
+    const image = document.createElement("img");
+    image.className = "generated-image";
+    image.src = imageUrl;
+    image.alt = cleanedContent;
+    image.loading = "lazy";
+
+    const download = document.createElement("a");
+    download.className = "image-download-link";
+    download.href = imageUrl;
+    download.download = `magik-image-${Date.now()}.png`;
+    download.textContent = "Download image";
+
+    thinkingMessage.bubble.replaceChildren(image, download);
+
+    await persistMessage(
+      "assistant",
+      "Image generated. Download the image to keep a copy; image previews are not yet restored when reopening this chat."
+    );
+
+    setStorageMessage(
+      "Image generated. Download it to keep a copy.",
+      "success"
+    );
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  } catch (error) {
+
+    console.error("MAGIK IMAGE GENERATION ERROR:", error);
+
+    thinkingMessage.bubble.textContent =
+      `Magik couldn't generate the image: ${error.name === "AbortError" ? "The request took too long. Please try again." : (error.message || "Unknown error")}`;
+
+    setStorageMessage(
+      "Image generation failed. Your normal chat mode is still available.",
+      "error"
+    );
+
+  } finally {
+
+    isSending = false;
+    chatInput.disabled = false;
+    updateCharacterCount();
+    chatInput.focus();
+
+  }
+
+}
+
+function updateComposerMode() {
+
+  if (!imageModeToggle) return;
+
+  imageModeToggle.classList.toggle("active", isImageMode);
+  imageModeToggle.setAttribute("aria-pressed", String(isImageMode));
+  imageModeToggle.title = isImageMode
+    ? "Switch back to chat"
+    : "Switch to image generation";
+
+  if (composerModeLabel) {
+    composerModeLabel.textContent = isImageMode
+      ? "IMAGE STUDIO"
+      : "MAGIK AI";
+  }
+
+  chatInput.placeholder = isImageMode
+    ? "Describe the image you want Magik to create..."
+    : "Message Magik...";
+
+  sendButton.setAttribute(
+    "aria-label",
+    isImageMode ? "Generate image" : "Send message"
+  );
+
+}
+
+imageModeToggle?.addEventListener("click", () => {
+
+  if (isSending) return;
+
+  isImageMode = !isImageMode;
+  updateComposerMode();
+  chatInput.focus();
+
+});
+
+
 /* =========================================================
    10. SEND MESSAGE
    ========================================================= */
@@ -567,7 +743,11 @@ chatForm.addEventListener("submit", event => {
 
   if (isSending) return;
 
-  sendMessage(chatInput.value);
+  if (isImageMode) {
+    sendImagePrompt(chatInput.value);
+  } else {
+    sendMessage(chatInput.value);
+  }
 
 });
 
