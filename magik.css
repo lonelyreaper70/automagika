@@ -936,10 +936,12 @@
   display: grid;
   place-items: center;
 
-  flex: 0 0 31px;
-  width: 31px;
-  height: 31px;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
 
+  border: 1px solid var(--magik-border);
   border-radius: 50%;
 
   background: var(--magik-red);
@@ -950,9 +952,38 @@
   font-weight: 700;
 }
 
+.message-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .chat-message.assistant .message-avatar {
-  border-radius: 8px;
-  background: var(--magik-red);
+  border-radius: 11px;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #111318;
+}
+
+.message-avatar.magik-avatar svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.message-avatar.magik-avatar .magik-avatar-orbit {
+  stroke: var(--magik-red);
+  stroke-width: 2.2;
+}
+
+.message-avatar.magik-avatar .magik-avatar-star {
+  stroke: #FFFFFF;
+  stroke-width: 1.8;
 }
 
 
