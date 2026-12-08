@@ -6,7 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="theme-color" content="#15191D">
-    <meta name="description" content="AutoMagika Industries — independent engineering, aerospace, robotics and intelligent systems.">
+    <meta name="description" content="AutoMagika Industries is a student-led engineering initiative exploring aerospace, robotics and intelligent systems through hands-on experimentation.">
+    <meta name="author" content="AutoMagika Industries">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="AutoMagika Industries — Engineering Beyond Limits">
+    <meta property="og:description" content="Independent engineering. Aerospace, robotics and intelligent systems. Ideas made tangible through experimentation.">
+    <meta property="og:url" content="https://automagika.vercel.app/">
 
     <title>AutoMagika Industries — Engineering Beyond Limits</title>
 
@@ -22,12 +27,12 @@
     <!-- Theme is initialized before rendering -->
     <script>
         (() => {
-            const saved = localStorage.getItem("automagika-theme");
+            let saved = null;
+            try { saved = localStorage.getItem("automagika-theme"); } catch (_) {}
             const preferred = window.matchMedia("(prefers-color-scheme: light)").matches
-                ? "light"
-                : "dark";
-
-            document.documentElement.dataset.theme = saved || preferred;
+                ? "light" : "dark";
+            document.documentElement.dataset.theme =
+                saved === "light" || saved === "dark" ? saved : preferred;
         })();
     </script>
 
@@ -113,7 +118,7 @@
 
                 <div class="eyebrow">
                     <span class="status-indicator"></span>
-                    INDEPENDENT ENGINEERING INITIATIVE
+                    STUDENT-LED / INDEPENDENT ENGINEERING
                 </div>
 
                 <p class="hero-pretitle">ENGINEERING BEYOND LIMITS</p>
@@ -126,9 +131,7 @@
                 </h1>
 
                 <p class="hero-description">
-                    Exploring the boundaries of aerospace, robotics and
-                    intelligent systems through experimentation,
-                    engineering and relentless curiosity.
+                    We turn questions into prototypes across aerospace, robotics and intelligent systems — learning through design, hands-on experimentation and iteration.
                 </p>
 
                 <div class="hero-actions">
@@ -155,7 +158,7 @@
 
 
             <!-- ORIGINAL BRAND VISUAL -->
-            <div class="hero-art" aria-label="AutoMagika technical identity graphic">
+            <div class="hero-art" role="img" aria-label="Abstract AutoMagika engineering identity graphic with technical grid, orbital frame and AM monogram">
 
                 <div class="art-topline">
                     <span>AM / SYSTEM 001</span>
@@ -163,6 +166,9 @@
                 </div>
 
                 <div class="art-grid"></div>
+                <div class="art-orbit art-orbit-one"></div>
+                <div class="art-orbit art-orbit-two"></div>
+                <span class="art-index">FIG. 01 / IDENTITY STUDY</span>
 
                 <div class="art-crosshair crosshair-one"></div>
                 <div class="art-crosshair crosshair-two"></div>
@@ -271,6 +277,17 @@
 
             </div>
 
+        </section>
+
+        <!-- APPROACH -->
+        <section class="approach-band section-shell" aria-label="How we work">
+            <div class="approach-intro">
+                <span class="section-kicker">OUR APPROACH</span>
+                <p>Curiosity is the starting point.<br><strong>Making is how we learn.</strong></p>
+            </div>
+            <div class="approach-step"><span>01</span><strong>QUESTION</strong><small>Understand the problem.</small></div>
+            <div class="approach-step"><span>02</span><strong>PROTOTYPE</strong><small>Build a testable idea.</small></div>
+            <div class="approach-step"><span>03</span><strong>REFINE</strong><small>Learn, improve, repeat.</small></div>
         </section>
 
 
@@ -511,21 +528,28 @@
                     <span class="milestone-index">M / 001</span>
                     <span class="milestone-symbol">✳</span>
                     <h3>UDAAN</h3>
-                    <p>Competition achievement.</p>
+                    <p>Winner — UDAAN.</p>
                 </article>
 
                 <article class="milestone">
                     <span class="milestone-index">M / 002</span>
                     <span class="milestone-symbol">⌬</span>
                     <h3>TECHNOTHON</h3>
-                    <p>Cambridge International School achievement.</p>
+                    <p>Winner — Cambridge International School Technothon.</p>
                 </article>
 
                 <article class="milestone">
                     <span class="milestone-index">M / 003</span>
                     <span class="milestone-symbol">⌘</span>
                     <h3>CLEANX</h3>
-                    <p>Project recognition.</p>
+                    <p>CleanX competition winner.</p>
+                </article>
+
+                <article class="milestone">
+                    <span class="milestone-index">M / 004</span>
+                    <span class="milestone-symbol">✈</span>
+                    <h3>DRACO DEBUT</h3>
+                    <p>First public exhibition presentation of the DRACO-F22 Raptor prototype.</p>
                 </article>
 
             </div>
@@ -586,6 +610,11 @@
 
         <div class="footer-right">
             <span>© <span id="currentYear">2026</span> AUTOMAGIKA</span>
+            <div class="footer-links">
+                <a href="#engineering">PROJECTS</a>
+                <a href="magik.html">MAGIK.AI</a>
+                <a href="mailto:contact@automagika.in">CONTACT</a>
+            </div>
             <a href="#home">BACK TO TOP ↑</a>
         </div>
 
