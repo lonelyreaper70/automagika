@@ -213,7 +213,34 @@ function renderMessage(role, content) {
   const avatar = document.createElement("div");
 
   avatar.className = "message-avatar";
-  avatar.textContent = role === "user" ? "Y" : "M";
+
+  if (role === "user") {
+    const user = auth.currentUser;
+    const photoURL = user && !user.isAnonymous ? user.photoURL : null;
+
+    if (photoURL) {
+      const image = document.createElement("img");
+      image.src = photoURL;
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      avatar.appendChild(image);
+      avatar.setAttribute("aria-label", "Your profile picture");
+    } else {
+      const fallback = user?.isAnonymous
+        ? "G"
+        : (user?.displayName || user?.email || "Y").charAt(0).toUpperCase();
+      avatar.textContent = fallback;
+      avatar.setAttribute("aria-label", "Your profile");
+    }
+  } else {
+    avatar.classList.add("magik-avatar");
+    avatar.setAttribute("aria-label", "Magik");
+    avatar.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <path d="M9 29V11l11 11 11-11v18" />
+      <path class="magik-avatar-orbit" d="M5 25c7 7 23 7 30-8" />
+      <path class="magik-avatar-star" d="M31 6v5m-2.5-2.5h5" />
+    </svg>`;
+  }
 
   const bubble = document.createElement("div");
 
