@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Close if the screen becomes desktop-sized.
         window.addEventListener("resize", () => {
-            if (window.innerWidth > 980) {
+            if (window.innerWidth > 1050) {
                 closeMenu();
             }
         });
