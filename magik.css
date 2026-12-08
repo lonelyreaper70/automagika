@@ -1488,3 +1488,71 @@
   }
 
 }
+
+
+/* ---------------------------------------------------------
+   20. IMAGE GENERATION MODE
+   --------------------------------------------------------- */
+
+.image-mode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--magik-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--magik-text-muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.image-mode-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.image-mode-button:hover,
+.image-mode-button.active {
+  color: var(--magik-red);
+  border-color: var(--magik-red);
+  background: var(--magik-red-soft);
+}
+
+.generated-image {
+  display: block;
+  width: min(100%, 560px);
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--magik-border);
+}
+
+.image-download-link {
+  display: inline-flex;
+  margin-top: 10px;
+  color: var(--magik-red);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.image-download-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 380px) {
+  .image-mode-button {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 9px;
+  }
+}
