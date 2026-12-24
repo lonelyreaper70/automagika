@@ -1,17 +1,11 @@
 import {
   onAuthStateChanged,
-  linkWithPopup,
-  signInWithPopup,
+  linkWithRedirect,
   signInWithRedirect,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 import { auth, googleProvider, authReady } from "./firebase.js";
-import {
-  exportGuestConversations,
-  importGuestConversations
-} from "./magik-database.js";
-
 const signInButton = document.getElementById("googleSignIn");
 const signOutButton = document.getElementById("googleSignOut");
 const accountName = document.getElementById("accountName");
@@ -61,13 +55,13 @@ signInButton.addEventListener("click", async () => {
 
   signInButton.disabled = true;
   try {
-    // Launch immediately from the click event; do not await authReady or
-    // Firestore work before opening the Google popup.
-    const operation = guestUser.isAnonymous
-      ? linkWithPopup(guestUser, googleProvider)
-      : signInWithPopup(auth, googleProvider);
-
-    await operation;
+    // Redirect avoids popup/COOP failures in browsers such as Brave.
+    // Linking preserves the guest UID and its saved MAGIK conversations.
+    if (guestUser.isAnonymous) {
+      await linkWithRedirect(guestUser, googleProvider);
+    } else {
+      await signInWithRedirect(auth, googleProvider);
+    }
   } catch (error) {
     if (guestUser.isAnonymous && error.code === "auth/credential-already-in-use") {
       await signInWithRedirect(auth, googleProvider);
