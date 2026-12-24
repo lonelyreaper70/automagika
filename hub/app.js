@@ -115,7 +115,8 @@ onAuthStateChanged(auth,async user=>{
  stopListeners();state.user=user;state.profile=null;
  if(!user){showSignedOut();state.busy=false;return}
  const isGoogle=user.providerData.some(p=>p.providerId==="google.com");
- if(user.isAnonymous||!isGoogle){await signOut(auth);showSignedOut();toast("MAGIKAL HUB requires a Google-linked account.");return}
+ const isGmail=typeof user.email==="string" && user.email.toLowerCase().endsWith("@gmail.com");
+ if(user.isAnonymous||!isGoogle||!isGmail){await signOut(auth);showSignedOut();toast("MAGIKAL HUB requires a Google account with a @gmail.com address.");return}
  try{state.profile=await loadProfile(user);if(state.profile)showApp();else showProfileSetup()}catch(e){console.error(e);showSignedOut();toast("Could not load your Hub profile.")}
 });
 getRedirectResult(auth).catch(e=>{console.error(e);toast("Google sign-in error: "+(e.code||"try again"))});
