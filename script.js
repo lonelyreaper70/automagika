@@ -252,7 +252,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (header && !document.querySelector(".christmas-ribbon")) {
         const ribbon = document.createElement("div");
         ribbon.className = "christmas-ribbon";
-        ribbon.innerHTML = '<span class="ribbon-star" aria-hidden="true">✦</span><span>SEASONAL TRANSMISSION / NORTHSTAR 2026</span><span class="ribbon-star" aria-hidden="true">✦</span><a href="#engineering">EXPLORE THE WORK</a>';
+        ribbon.innerHTML = '<span class="ribbon-star" aria-hidden="true">✦</span><span>MERRY CHRISTMAS <span aria-hidden="true">·</span> HAPPY NEW YEAR 2027</span><span class="ribbon-star" aria-hidden="true">✦</span><a href="#engineering">EXPLORE THE WORK</a>';
         header.parentNode.insertBefore(ribbon, header);
     }
 
