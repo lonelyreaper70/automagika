@@ -2249,3 +2249,20 @@ html[data-theme="light"] .christmas-snow { opacity: .22; }
 @media (prefers-reduced-motion: reduce) {
     .christmas-snow::before, .christmas-snow::after { animation: none; }
 }
+
+
+/* NORTHSTAR — custom snowflake pointer */
+html[data-season="christmas"],
+html[data-season="christmas"] body,
+html[data-season="christmas"] body * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23d7b56d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3v26M4.75 9.5l22.5 13M4.75 22.5l22.5-13'/%3E%3Cpath d='m12 7 4 4 4-4M12 25l4-4 4 4M5 14l5-1 1-5M21 24l1-5 5-1M5 18l5 1 1 5M21 8l1 5 5 1'/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
+}
+html[data-season="christmas"] a,
+html[data-season="christmas"] button,
+html[data-season="christmas"] [role="button"],
+html[data-season="christmas"] input,
+html[data-season="christmas"] select,
+html[data-season="christmas"] textarea,
+html[data-season="christmas"] label {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f0dca8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3v26M4.75 9.5l22.5 13M4.75 22.5l22.5-13'/%3E%3Cpath d='m12 7 4 4 4-4M12 25l4-4 4 4M5 14l5-1 1-5M21 24l1-5 5-1M5 18l5 1 1 5M21 8l1 5 5 1'/%3E%3C/g%3E%3C/svg%3E") 16 16, pointer;
+}
