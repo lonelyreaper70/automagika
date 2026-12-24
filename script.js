@@ -239,3 +239,28 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 });
+
+
+/* =========================================================
+   07. NORTHSTAR — CHRISTMAS 2026 SEASONAL UI
+   Kept separate from the core interactions above.
+   ========================================================= */
+document.addEventListener("DOMContentLoaded", () => {
+    document.documentElement.dataset.season = "christmas";
+
+    const header = document.querySelector(".site-header");
+    if (header && !document.querySelector(".christmas-ribbon")) {
+        const ribbon = document.createElement("div");
+        ribbon.className = "christmas-ribbon";
+        ribbon.innerHTML = '<span class="ribbon-star" aria-hidden="true">✦</span><span>SEASONAL TRANSMISSION / NORTHSTAR 2026</span><span class="ribbon-star" aria-hidden="true">✦</span><a href="#engineering">EXPLORE THE WORK</a>';
+        header.parentNode.insertBefore(ribbon, header);
+    }
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        !document.querySelector(".christmas-snow")) {
+        const snow = document.createElement("div");
+        snow.className = "christmas-snow";
+        snow.setAttribute("aria-hidden", "true");
+        document.body.appendChild(snow);
+    }
+});
