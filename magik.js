@@ -1,6 +1,9 @@
 
 import { auth, authReady } from "./firebase.js";
 
+// Enable the seasonal avatar decorations on the MAGIK interface.
+document.documentElement.dataset.season = "christmas";
+
 import { onAuthStateChanged } from
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
