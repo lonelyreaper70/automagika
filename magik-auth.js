@@ -2,6 +2,7 @@ import {
   onAuthStateChanged,
   linkWithPopup,
   signInWithPopup,
+  signInWithRedirect,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -52,38 +53,28 @@ function updateAccount(user) {
 }
 
 signInButton.addEventListener("click", async () => {
+  const guestUser = auth.currentUser;
+  if (!guestUser) {
+    alert("Your account is still initializing. Please try again in a moment.");
+    return;
+  }
+
   signInButton.disabled = true;
-
   try {
-    await authReady;
-    const guestUser = auth.currentUser;
-    const guestConversations = guestUser?.isAnonymous
-      ? await exportGuestConversations()
-      : [];
+    // Launch immediately from the click event; do not await authReady or
+    // Firestore work before opening the Google popup.
+    const operation = guestUser.isAnonymous
+      ? linkWithPopup(guestUser, googleProvider)
+      : signInWithPopup(auth, googleProvider);
 
-    try {
-      if (guestUser?.isAnonymous) {
-        await linkWithPopup(guestUser, googleProvider);
-      } else {
-        await signInWithPopup(auth, googleProvider);
-      }
-    } catch (error) {
-      if (
-        guestUser?.isAnonymous &&
-        error.code === "auth/credential-already-in-use"
-      ) {
-        await signInWithPopup(auth, googleProvider);
-        if (guestConversations.length) {
-          const count = await importGuestConversations(guestConversations);
-          alert(`Signed in. Imported ${count} guest conversation(s).`);
-        }
-      } else {
-        throw error;
-      }
-    }
+    await operation;
   } catch (error) {
+    if (guestUser.isAnonymous && error.code === "auth/credential-already-in-use") {
+      await signInWithRedirect(auth, googleProvider);
+      return;
+    }
     console.error("Google sign-in failed:", error);
-    alert("Sign-in failed. Your guest session is still available. Please try again.");
+    alert(`Google sign-in failed (${error.code || "unknown"}). Your guest session is still available.`);
   } finally {
     signInButton.disabled = false;
   }
