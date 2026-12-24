@@ -1225,7 +1225,97 @@ svg {
 
 
 /* -------------------------
-   08. MAGIK BANNER
+   08. MAGIKAL HUB BANNER
+------------------------- */
+.hub-banner {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: radial-gradient(circle at 78% 48%, rgba(123,97,255,.22), transparent 28%), linear-gradient(115deg,#111827 0%,#171a2d 55%,#211b3a 100%);
+    color: #f8f7ff;
+}
+.hub-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: .16;
+    background-image: linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);
+    background-size: 42px 42px;
+}
+.hub-banner-inner {
+    min-height: 440px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 40px;
+    padding-block: 75px;
+}
+.hub-banner .section-kicker { color: #b9adff; }
+.hub-banner h2 {
+    margin-top: 20px;
+    font-family: var(--font-heading);
+    font-size: clamp(68px,9vw,116px);
+    font-weight: 800;
+    line-height: .9;
+    letter-spacing: -2px;
+}
+.hub-banner h2 span { color: transparent; -webkit-text-stroke: 1px #c7bdff; }
+.hub-banner p {
+    max-width: 460px;
+    margin-top: 20px;
+    color: rgba(245,243,255,.78);
+    font-size: 13px;
+    line-height: 1.9;
+}
+.hub-banner .button-primary {
+    margin-top: 28px;
+    background: #c5b8ff;
+    color: #171329;
+    border-color: #c5b8ff;
+}
+.hub-banner .button-primary:hover {
+    background: transparent;
+    color: #fff;
+    border-color: #c5b8ff;
+}
+.hub-symbol {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 clamp(190px,25vw,300px);
+    width: clamp(190px,25vw,300px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(199,189,255,.55);
+    border-radius: 50%;
+    color: #e4deff;
+}
+.hub-symbol > span {
+    font-family: var(--font-heading);
+    font-size: clamp(76px,10vw,126px);
+    font-weight: 800;
+    letter-spacing: -8px;
+}
+.hub-symbol > span span { color: #a994ff; }
+.hub-orbit {
+    position: absolute;
+    inset: 12%;
+    border: 1px solid rgba(199,189,255,.32);
+    border-radius: 50%;
+    transform: rotate(-28deg) scaleY(.52);
+}
+.hub-orbit-two { transform: rotate(55deg) scaleY(.52); }
+.hub-symbol small {
+    position: absolute;
+    bottom: 12%;
+    color: #b9adff;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 1.5px;
+}
+
+/* -------------------------
+   09. MAGIK BANNER
 ------------------------- */
 
 .magik-banner {
@@ -1790,6 +1880,7 @@ html[data-theme="light"] .robotics-art {
         padding-top: 60px;
     }
 
+    .hub-banner-inner,
     .magik-banner-inner {
         min-height: auto;
         flex-direction: column;
