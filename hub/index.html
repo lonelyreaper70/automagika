@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <meta name="description" content="MAGIKAL HUB — a community for ideas, engineering, technology and collaboration.">
+  <title>MAGIKAL HUB — Build. Discuss. Connect.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">M<span>/</span></span><span><b>MAGIKAL HUB</b><small>AN AUTOMAGIKA COMMUNITY</small></span></a>
+    <nav class="topnav"><a href="#feed">Explore</a><a href="#people">People</a><a href="#inbox">Messages</a></nav>
+    <div class="top-actions"><span id="user-chip" class="user-chip" hidden></span><button id="sign-in" class="button primary">Continue with Google ↗</button><button id="sign-out" class="button ghost" hidden>Sign out</button></div>
+  </header>
+
+  <main>
+    <section id="welcome" class="welcome">
+      <div class="hero-copy">
+        <div class="eyebrow"><i></i> IDEAS DESERVE A PLACE TO COLLIDE</div>
+        <h1>BUILD IDEAS.<br><em>FIND YOUR PEOPLE.</em></h1>
+        <p>A community for curious minds to debate, share projects, exchange knowledge and build things together.</p>
+        <button id="hero-sign-in" class="button primary large">ENTER THE HUB <span>↗</span></button>
+        <div class="hero-foot"><span>01 / DISCUSS</span><span>02 / COLLABORATE</span><span>03 / BUILD</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="core">M<span>/</span></div><span class="art-tag tag-one">IDEAS → DISCUSSION</span><span class="art-tag tag-two">DISCUSSION → BUILD</span><span class="art-coord">AM / COMMUNITY SYSTEM 001</span></div>
+    </section>
+
+    <section id="onboarding" class="panel onboarding" hidden>
+      <div class="section-kicker">YOUR HUB IDENTITY</div><h2>Claim your username.</h2>
+      <p>Your Google account verifies your sign-in. Your username is your public identity across the Hub.</p>
+      <form id="profile-form" class="profile-form">
+        <label for="username">USERNAME</label><div class="username-field"><span>@</span><input id="username" name="username" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" autocomplete="username" placeholder="your_handle" required></div>
+        <label for="bio">SHORT BIO <small>OPTIONAL · 160 CHARACTERS</small></label><textarea id="bio" maxlength="160" placeholder="What are you curious about?"></textarea>
+        <button class="button primary" type="submit">CREATE HUB PROFILE ↗</button><p id="profile-feedback" class="feedback" role="status"></p>
+      </form>
+    </section>
+
+    <section id="app-shell" class="app-shell" hidden>
+      <aside class="sidebar panel">
+        <div class="side-user"><div id="side-avatar" class="avatar">M</div><div><b id="side-name">Member</b><small id="side-handle">@member</small></div></div>
+        <a class="side-link active" href="#feed">◈ <span>Explore feed</span></a>
+        <a class="side-link" href="#people">◎ <span>Find people</span></a>
+        <a class="side-link" href="#friends">◇ <span>Friends</span><span id="request-count" class="count" hidden>0</span></a>
+        <a class="side-link" href="#inbox">▤ <span>Messages</span></a>
+        <div class="side-note"><span class="live-dot"></span> COMMUNITY GUIDELINES<br><small>Respect people. Challenge ideas. Keep it safe.</small></div>
+      </aside>
+
+      <div class="main-column">
+        <section id="feed" class="panel feed-panel">
+          <div class="section-head"><div><div class="section-kicker">THE COMMUNITY</div><h2>Explore ideas.</h2></div><span class="live-label">● LIVE FEED</span></div>
+          <form id="post-form" class="composer"><textarea id="post-text" maxlength="2000" placeholder="What are you thinking about? Share an idea, question or project update…" required></textarea><div class="composer-foot"><span>Be curious. Be constructive. No harmful or explicit content.</span><button class="button primary" type="submit">PUBLISH ↗</button></div><p id="post-feedback" class="feedback" role="status"></p></form>
+          <div id="feed-list" class="feed-list"><div class="empty-state">Loading the community…</div></div>
+        </section>
+      </div>
+
+      <aside class="right-column">
+        <section id="people" class="panel mini-panel"><div class="section-kicker">DISCOVER</div><h3>Find your people.</h3><div class="search-row"><input id="people-search" placeholder="Search @username"><button id="search-button" class="button square" aria-label="Search">⌕</button></div><div id="people-results" class="people-results"><small>Search for a Hub username.</small></div></section>
+        <section id="friends" class="panel mini-panel"><div class="section-kicker">YOUR NETWORK</div><h3>Friend requests</h3><div id="requests-list" class="compact-list"><small>No requests loaded yet.</small></div><div class="mini-divider"></div><h3>Your friends</h3><div id="friends-list" class="compact-list"><small>No friends yet.</small></div></section>
+        <section id="inbox" class="panel mini-panel inbox-panel"><div class="section-kicker">PRIVATE SPACE</div><h3>Messages</h3><div id="threads-list" class="compact-list"><small>Messages are available between accepted friends.</small></div><div id="chat-view" class="chat-view" hidden><div class="chat-heading"><button id="back-to-threads" class="text-button">← Back</button><b id="chat-title">Conversation</b></div><div id="chat-messages" class="chat-messages"></div><form id="message-form" class="message-form"><input id="message-input" maxlength="2000" placeholder="Write a message…" required><button class="button primary" type="submit">Send</button></form><small class="safety-note">Only message people who have accepted your friend request. Report or block anyone who makes you uncomfortable.</small></div></section>
+      </aside>
+    </section>
+  </main>
+  <footer><span class="footer-mark">M/</span><span>MAGIKAL HUB</span><span>BUILT BY AUTOMAGIKA INDUSTRIES</span><a href="https://automagika.vercel.app/">AUTOMAGIKA ↗</a></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
