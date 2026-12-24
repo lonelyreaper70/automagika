@@ -55,7 +55,7 @@ $("profile-form").addEventListener("submit",async event=>{
 
 function startAppListeners(){
  stopListeners();
- const feedQ=query(collection(db,"hubPosts"),orderBy("createdAt","desc"),limit(40));
+ const feedQ=query(collection(db,"hubPosts"),where("status","==","visible"),orderBy("createdAt","desc"),limit(40));
  state.unsubs.push(onSnapshot(feedQ,async snap=>{
   const posts=await Promise.all(snap.docs.map(async d=>{const p=d.data();let author=null;try{const a=await getDoc(doc(db,"hubProfiles",p.authorId));author=a.exists()?a.data():null}catch{}return {id:d.id,...p,author}}));
   $("feed-list").innerHTML=posts.length?posts.map(renderPost).join(""):'<div class="empty-state">No posts yet. Start the first conversation.</div>';
