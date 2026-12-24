@@ -55,7 +55,1523 @@ service cloud.firestore {
       allow delete: if owns(resource.data.authorId);
     }
     match /hubFriendRequests/{requestId} {
+      allow get: if googleUser() && (requestId.matches('^' + request.auth.uid + '_.*
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow get: if googleUser() && (blockId.matches('^' + request.auth.uid + '_.*
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
       allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}) || requestId.matches('^.*_' + request.auth.uid + '
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}));
+      allow list: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}) || blockId.matches('^.*_' + request.auth.uid + '
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}) || requestId.matches('^.*_' + request.auth.uid + '
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}));
+      allow list: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}));
+      allow list: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}) || requestId.matches('^.*_' + request.auth.uid + '
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+});
+    }
+    function owns(uid) { return googleUser() && request.auth.uid == uid; }
+    function profileExists(uid) { return exists(/databases/$(database)/documents/hubProfiles/$(uid)); }
+    function isFriend(a, b) {
+      return exists(/databases/$(database)/documents/hubFriendships/$(a < b ? a + '_' + b : b + '_' + a));
+    }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/hubBlocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/hubBlocks/$(b + '_' + a));
+    }
+
+    match /hubUsernames/{username} {
+      allow read: if googleUser();
+      allow create: if googleUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$')
+        && !exists(/databases/$(database)/documents/hubUsernames/$(username));
+      allow update, delete: if false;
+    }
+    match /hubProfiles/{uid} {
+      allow read: if googleUser();
+      allow create: if owns(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.bio.size() <= 160;
+      allow update: if owns(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameLower == resource.data.usernameLower
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt','status']);
+      allow delete: if false;
+    }
+    match /hubPosts/{postId} {
+      allow read: if googleUser() && resource.data.status == 'visible';
+      allow create: if googleUser() && profileExists(request.auth.uid)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.status == 'visible';
+      allow update: if owns(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','status'])
+        && request.resource.data.text.size() <= 2000;
+      allow delete: if owns(resource.data.authorId);
+    }
+    match /hubFriendRequests/{requestId} {
+      allow read: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && profileExists(request.auth.uid)
+        && profileExists(request.resource.data.to)
+        && request.resource.data.status == 'pending'
+        && !isBlocked(request.auth.uid, request.resource.data.to);
+      allow update: if googleUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined'];
+      allow delete: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /hubFriendships/{friendshipId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && (
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted')
+          ||
+          (existsAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/hubFriendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted')
+        );
+      allow update, delete: if false;
+    }
+    match /hubBlocks/{blockId} {
+      allow read: if googleUser() && (resource.data.blockerId == request.auth.uid || resource.data.blockedId == request.auth.uid);
+      allow create: if googleUser()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hubConversations/{conversationId} {
+      allow read: if googleUser() && request.auth.uid in resource.data.members;
+      allow create: if googleUser()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && isFriend(request.resource.data.members[0], request.resource.data.members[1])
+        && !isBlocked(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if googleUser()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessageAt']);
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/hubConversations/$(conversationId)).data; }
+        allow read: if googleUser() && request.auth.uid in parent().members;
+        allow create: if googleUser()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.auth.uid in parent().members
+          && !isBlocked(parent().members[0], parent().members[1])
+          && isFriend(parent().members[0], parent().members[1]);
+        allow update, delete: if false;
+      }
+    }
+    match /hubReports/{reportId} {
+      allow create: if googleUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500;
+      allow read, update, delete: if false;
+    }
+  }
+}));
+      allow list: if googleUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if googleUser()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
