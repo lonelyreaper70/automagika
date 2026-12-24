@@ -2266,3 +2266,35 @@ html[data-season="christmas"] textarea,
 html[data-season="christmas"] label {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f0dca8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3v26M4.75 9.5l22.5 13M4.75 22.5l22.5-13'/%3E%3Cpath d='m12 7 4 4 4-4M12 25l4-4 4 4M5 14l5-1 1-5M21 24l1-5 5-1M5 18l5 1 1 5M21 8l1 5 5 1'/%3E%3C/g%3E%3C/svg%3E") 16 16, pointer;
 }
+
+/* NORTHSTAR — Santa hats floating above profile and assistant avatars */
+html[data-season="christmas"] .account-avatar,
+html[data-season="christmas"] .message-avatar {
+    position: relative;
+    overflow: visible;
+    isolation: isolate;
+}
+html[data-season="christmas"] .account-avatar img,
+html[data-season="christmas"] .message-avatar img {
+    border-radius: 50%;
+}
+html[data-season="christmas"] .account-avatar::after,
+html[data-season="christmas"] .message-avatar::after {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    top: -10px;
+    right: -7px;
+    width: 23px;
+    height: 20px;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 42'%3E%3Cpath d='M5 31C10 17 19 7 34 4c3 8 5 17 5 27z' fill='%23c92f3b' stroke='%238d1d29' stroke-width='2'/%3E%3Cpath d='M4 30c10-4 24-4 36 1 4 2 5 6 2 8-3 3-9 1-14 0-8-2-16 0-22-2-5-1-6-5-2-7z' fill='%23fff4e8' stroke='%23d8cfc3' stroke-width='1.5'/%3E%3Ccircle cx='35' cy='4' r='5' fill='%23fff4e8' stroke='%23d8cfc3' stroke-width='1.5'/%3E%3C/svg%3E");
+    transform: rotate(12deg);
+}
+html[data-season="christmas"] .message-avatar.magik-avatar::after {
+    right: -8px;
+    top: -11px;
+}
