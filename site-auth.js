@@ -3,6 +3,7 @@ import {
   onAuthStateChanged,
   linkWithPopup,
   signInWithPopup,
+  signInWithRedirect,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
@@ -71,31 +72,36 @@ if (trigger && menu) {
   }
 
   signIn.addEventListener("click", async () => {
+    const guest = auth.currentUser;
+    if (!guest) {
+      feedback.textContent = "Account is still initializing. Please try again in a moment.";
+      return;
+    }
+
     signIn.disabled = true;
-    feedback.textContent = "Connecting Google account…";
+    feedback.textContent = "Opening Google sign-in…";
+
+    // Start the auth operation directly in the click gesture. Awaiting authReady
+    // or Firestore exports first can make browsers block Firebase's popup.
     try {
-      await authReady;
-      const guest = auth.currentUser;
-      const guestConversations = guest?.isAnonymous ? await exportGuestConversations() : [];
-      try {
-        if (guest?.isAnonymous) await linkWithPopup(guest, googleProvider);
-        else await signInWithPopup(auth, googleProvider);
-      } catch (error) {
-        if (guest?.isAnonymous && error.code === "auth/credential-already-in-use") {
-          await signInWithPopup(auth, googleProvider);
-          if (guestConversations.length) {
-            const count = await importGuestConversations(guestConversations);
-            feedback.textContent = `Imported ${count} guest conversation(s).`;
-          }
-        } else throw error;
-      }
+      const operation = guest.isAnonymous
+        ? linkWithPopup(guest, googleProvider)
+        : signInWithPopup(auth, googleProvider);
+
+      await operation;
       feedback.textContent = "Google account connected.";
       setMenuOpen(false);
     } catch (error) {
+      if (guest.isAnonymous && error.code === "auth/credential-already-in-use") {
+        // The Google account belongs to another Firebase user; use redirect
+        // because the popup gesture may already have been consumed.
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
       console.error("AutoMagika account sign-in failed:", error);
       feedback.textContent = error.code === "auth/popup-blocked"
-        ? "Allow pop-ups for this site, then try again."
-        : "Sign-in failed. Your guest session is still available.";
+        ? "The browser blocked the sign-in popup. Allow pop-ups and try again."
+        : `Sign-in failed (${error.code || "unknown"}). Your guest session is still available.`;
     } finally {
       signIn.disabled = false;
     }
