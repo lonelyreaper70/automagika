@@ -1,16 +1,10 @@
 import { auth, googleProvider, authReady } from "./firebase.js";
 import {
   onAuthStateChanged,
-  linkWithPopup,
-  signInWithPopup,
+  linkWithRedirect,
   signInWithRedirect,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import {
-  exportGuestConversations,
-  importGuestConversations
-} from "./magik-database.js";
-
 const trigger = document.getElementById("accountTrigger");
 const menu = document.getElementById("accountMenu");
 const avatar = document.getElementById("siteAvatar");
@@ -84,13 +78,13 @@ if (trigger && menu) {
     // Start the auth operation directly in the click gesture. Awaiting authReady
     // or Firestore exports first can make browsers block Firebase's popup.
     try {
-      const operation = guest.isAnonymous
-        ? linkWithPopup(guest, googleProvider)
-        : signInWithPopup(auth, googleProvider);
-
-      await operation;
-      feedback.textContent = "Google account connected.";
-      setMenuOpen(false);
+      // Redirect avoids popup/COOP failures in browsers such as Brave.
+      // Linking preserves the guest UID and its saved conversations.
+      if (guest.isAnonymous) {
+        await linkWithRedirect(guest, googleProvider);
+      } else {
+        await signInWithRedirect(auth, googleProvider);
+      }
     } catch (error) {
       if (guest.isAnonymous && error.code === "auth/credential-already-in-use") {
         // The Google account belongs to another Firebase user; use redirect
@@ -99,9 +93,7 @@ if (trigger && menu) {
         return;
       }
       console.error("AutoMagika account sign-in failed:", error);
-      feedback.textContent = error.code === "auth/popup-blocked"
-        ? "The browser blocked the sign-in popup. Allow pop-ups and try again."
-        : `Sign-in failed (${error.code || "unknown"}). Your guest session is still available.`;
+      feedback.textContent = `Sign-in failed (${error.code || "unknown"}). Your guest session is still available.`;
     } finally {
       signIn.disabled = false;
     }
